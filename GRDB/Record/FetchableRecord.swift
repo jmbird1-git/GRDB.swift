@@ -266,10 +266,16 @@ extension FetchableRecord {
         decoder.dataDecodingStrategy = .base64
         decoder.dateDecodingStrategy = .millisecondsSince1970
         decoder.nonConformingFloatDecodingStrategy = .throw
-        decoder.userInfo = databaseDecodingUserInfo
+        // `JSONDecoder.userInfo` requires `Sendable` values, but the public
+        // `databaseDecodingUserInfo` API is typed `Any`. `Sendable` is a marker
+        // protocol with no runtime representation, so `Any` and `any Sendable`
+        // share the same layout and the reinterpretation is safe.
+        decoder.userInfo = unsafeBitCast(
+            databaseDecodingUserInfo,
+            to: [CodingUserInfoKey: any Sendable].self)
         return decoder
     }
-    
+
     /// The default strategy for decoding `Data` columns is
     /// ``DatabaseDataDecodingStrategy/deferredToData``.
     public static func databaseDataDecodingStrategy(for column: String) -> DatabaseDataDecodingStrategy {
