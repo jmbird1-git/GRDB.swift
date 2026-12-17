@@ -240,7 +240,13 @@ extension EncodableRecord {
         encoder.nonConformingFloatEncodingStrategy = .throw
         // guarantee some stability in order to ease record comparison
         encoder.outputFormatting = .sortedKeys
-        encoder.userInfo = databaseEncodingUserInfo
+        // `JSONEncoder.userInfo` requires `Sendable` values, but the public
+        // `databaseEncodingUserInfo` API is typed `Any`. `Sendable` is a marker
+        // protocol with no runtime representation, so `Any` and `any Sendable`
+        // share the same layout and the reinterpretation is safe.
+        encoder.userInfo = unsafeBitCast(
+            databaseEncodingUserInfo,
+            to: [CodingUserInfoKey: any Sendable].self)
         return encoder
     }
     
